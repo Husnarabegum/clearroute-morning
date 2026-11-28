@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import express, { type Express, type NextFunction, type Request, type Response } from 'express';
 import { SAMPLE_AIR_QUALITY_PRESETS } from '../shared/constants.js';
+import { CityNameSchema } from '../shared/validation.js';
 import { createAirQualityRouter } from './routes/airQuality.js';
 import { createChatRouter } from './routes/chat.js';
 import { createCommunityRouter } from './routes/community.js';
@@ -27,6 +28,7 @@ export function sanitizeErrorMessage(err: unknown): string {
   const raw = err instanceof Error ? err.message : 'Unexpected server error.';
   return raw
     .replace(/AIza[0-9A-Za-z\-_]{20,}/g, '[REDACTED_KEY]')
+    .replace(/([?&]key=)[^&\s]+/gi, '$1[REDACTED_KEY]')
     .replace(/Bearer\s+[A-Za-z0-9\-_.]{12,}/gi, 'Bearer [REDACTED]');
 }
 
@@ -43,16 +45,30 @@ export function createApp(deps?: AppDependencies): {
   const maxPerMinute = deps?.rateLimitMaxPerMinute ?? 120;
 
   app.disable('x-powered-by');
+  app.set('trust proxy', 1);
 
-  app.use((_req, res, next) => {
+  app.use((req, res, next) => {
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('X-Frame-Options', 'DENY');
     res.setHeader('Referrer-Policy', 'no-referrer');
     res.setHeader('Permissions-Policy', 'geolocation=()');
+    res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
+    res.setHeader('Cross-Origin-Resource-Policy', 'same-origin');
     res.setHeader(
       'Content-Security-Policy',
       "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'"
     );
+    if (req.secure) {
+      res.setHeader(
+        'Strict-Transport-Security',
+        'max-age=31536000; includeSubDomains'
+      );
+    }
+    next();
+  });
+
+  app.use('/api', (_req, res, next) => {
+    res.setHeader('Cache-Control', 'no-store');
     next();
   });
 
@@ -96,10 +112,10 @@ export function createApp(deps?: AppDependencies): {
 
   // Single-request bootstrap to avoid multi-request waterfall on initial page load
   app.get('/api/bootstrap', async (req, res) => {
-    const city =
-      typeof req.query.city === 'string' && req.query.city.trim().length >= 2
-        ? req.query.city.trim().slice(0, 80)
-        : 'Delhi-NCR';
+    const parsedCity = CityNameSchema.safeParse(
+      typeof req.query.city === 'string' ? req.query.city : ''
+    );
+    const city = parsedCity.success ? parsedCity.data : 'Delhi-NCR';
 
     const aqOutcome = await airQualityService.getAirQualityForCity(city);
 
@@ -118,6 +134,10 @@ export function createApp(deps?: AppDependencies): {
   app.use('/api/plan', createPlanRouter(airQualityService, geminiService));
   app.use('/api/chat', createChatRouter(geminiService));
   app.use('/api/community', createCommunityRouter(communityStore));
+
+  app.use('/api', (_req, res) => {
+    res.status(404).json({ error: 'API endpoint not found.' });
+  });
 
   // JSON parse / oversized body / unhandled API error guard
   app.use('/api', (err: unknown, _req: Request, res: Response, _next: NextFunction) => {

@@ -19,6 +19,18 @@ export function formatMinutesToTime(totalMinutes: number): string {
   return `${hh}:${mm}`;
 }
 
+export const SAFE_CITY_REGEX = /^[a-zA-Z0-9\s,.\-()/]+$/;
+
+export const CityNameSchema = z
+  .string()
+  .trim()
+  .min(2, 'City must be at least 2 characters.')
+  .max(80, 'City name must be 80 characters or fewer.')
+  .regex(
+    SAFE_CITY_REGEX,
+    'City may contain letters, numbers, spaces, commas, periods, and hyphens only.'
+  );
+
 export const TravelAvailabilitySchema = z.object({
   schoolBus: z.boolean(),
   metroOrPublicTransit: z.boolean(),
@@ -29,15 +41,7 @@ export const TravelAvailabilitySchema = z.object({
 
 export const HouseholdInputSchema = z
   .object({
-    city: z
-      .string()
-      .trim()
-      .min(2, 'City must be at least 2 characters.')
-      .max(80, 'City name must be 80 characters or fewer.')
-      .regex(
-        /^[a-zA-Z0-9\s,.\-()/]+$/,
-        'City may contain letters, numbers, spaces, commas, periods, and hyphens only.'
-      ),
+    city: CityNameSchema,
     schoolStartTime: z
       .string()
       .regex(TIME_24H_REGEX, 'School start time must use HH:MM (24-hour) format.'),
@@ -104,7 +108,7 @@ export const AirQualityReadingSchema = z.object({
 });
 
 export const ManualAirQualityInputSchema = z.object({
-  city: z.string().trim().min(2).max(80),
+  city: CityNameSchema,
   pm25UgM3: z
     .number({ invalid_type_error: 'PM2.5 must be a number in µg/m³.' })
     .min(0, 'PM2.5 cannot be negative.')

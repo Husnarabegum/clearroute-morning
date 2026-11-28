@@ -4,23 +4,6 @@ import {
   SAMPLE_AIR_QUALITY_PRESETS,
   TRAVEL_MODE_ORDER
 } from '../shared/constants.js';
-
-function areHouseholdInputsEqual(a: HouseholdInput, b: HouseholdInput): boolean {
-  return (
-    a.city === b.city &&
-    a.schoolStartTime === b.schoolStartTime &&
-    a.earliestReadyTime === b.earliestReadyTime &&
-    a.commuteDurationMinutes === b.commuteDurationMinutes &&
-    a.dailyBudget === b.dailyBudget &&
-    a.budgetCurrency === b.budgetCurrency &&
-    a.homePurifier === b.homePurifier &&
-    a.homeVentilation === b.homeVentilation &&
-    a.childHasAsthmaOrSensitivity === b.childHasAsthmaOrSensitivity &&
-    TRAVEL_MODE_ORDER.every(
-      (modeId) => a.travelOptions[modeId] === b.travelOptions[modeId]
-    )
-  );
-}
 import type { PreviousPlanSummaryInput } from '../shared/decisionEngine.js';
 import type {
   AirQualityReading,
@@ -42,6 +25,23 @@ import { HeaderBar } from './components/HeaderBar.js';
 import { HouseholdForm } from './components/HouseholdForm.js';
 import { PlanCards } from './components/PlanCards.js';
 import { PlanComparisonDiff } from './components/PlanComparisonDiff.js';
+
+function areHouseholdInputsEqual(a: HouseholdInput, b: HouseholdInput): boolean {
+  return (
+    a.city === b.city &&
+    a.schoolStartTime === b.schoolStartTime &&
+    a.earliestReadyTime === b.earliestReadyTime &&
+    a.commuteDurationMinutes === b.commuteDurationMinutes &&
+    a.dailyBudget === b.dailyBudget &&
+    a.budgetCurrency === b.budgetCurrency &&
+    a.homePurifier === b.homePurifier &&
+    a.homeVentilation === b.homeVentilation &&
+    a.childHasAsthmaOrSensitivity === b.childHasAsthmaOrSensitivity &&
+    TRAVEL_MODE_ORDER.every(
+      (modeId) => a.travelOptions[modeId] === b.travelOptions[modeId]
+    )
+  );
+}
 
 const DEFAULT_SAMPLE_LIST: SamplePresetItem[] = Object.entries(
   SAMPLE_AIR_QUALITY_PRESETS
@@ -298,6 +298,12 @@ export function App() {
           </div>
         </div>
       </main>
+
+      <footer className="app-footer">
+        ClearRoute Morning uses Open-Meteo hourly CAMS air quality, US EPA May
+        2024 PM2.5 AQI breakpoints, deterministic household constraint rules, and
+        Gemini AI grounded explanations.
+      </footer>
     </div>
   );
 }

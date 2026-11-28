@@ -20,6 +20,8 @@ export {
   evaluateBusAvailability
 };
 
+let planSequence = 0;
+
 export function buildMorningPlan(
   input: HouseholdInput,
   airQuality: AirQualityReading,
@@ -69,8 +71,9 @@ export function buildMorningPlan(
     selected
   );
 
+  planSequence += 1;
   return {
-    planId: `plan-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+    planId: `plan-${Date.now()}-${planSequence}`,
     generatedAtIso: nowIso,
     routineStatus: selected ? 'FEASIBLE' : 'NO_FEASIBLE_OPTION',
     selectedModeId: selected ? selected.modeId : null,

@@ -362,6 +362,90 @@ describe('airQualityUtils — 2024 EPA breakpoints & staleness', () => {
 
     expect(evaluateAirQualityStaleness(fourHoursOld, now).isStale).toBe(true);
     expect(evaluateAirQualityStaleness(fresh, now).isStale).toBe(false);
+    expect(evaluateAirQualityStaleness('not-a-date', now).isStale).toBe(true);
+    expect(
+      evaluateAirQualityStaleness('2026-11-27T13:30:00.000Z', now).isStale
+    ).toBe(false);
+  });
+
+  it('computes detailed planDiff across city, time, budget, purifier, and conflict transitions', () => {
+    const planA = buildMorningPlan(DEFAULT_HOUSEHOLD_INPUT, SEVERE_DELHI_AQ);
+    const updatedInput: HouseholdInput = {
+      ...DEFAULT_HOUSEHOLD_INPUT,
+      city: 'Noida',
+      schoolStartTime: '08:15',
+      earliestReadyTime: '07:10',
+      commuteDurationMinutes: 30,
+      dailyBudget: 2,
+      budgetCurrency: 'USD',
+      homePurifier: 'hepa_purifier'
+    };
+    const planB = buildMorningPlan(updatedInput, SEVERE_DELHI_AQ);
+    const diffB = computePlanDiff(
+      {
+        selectedModeId: planA.selectedModeId,
+        selectedModeLabel: planA.selectedModeLabel,
+        recommendedDepartureTime: planA.recommendedDepartureTime,
+        allocatedTravelCostInr: planA.allocatedTravelCostInr,
+        indoorActionTitle: planA.recommendations.indoorAirQuality.title,
+        sustainableActionTitle: planA.recommendations.sustainableAlternative.title,
+        householdInput: DEFAULT_HOUSEHOLD_INPUT
+      },
+      planB,
+      updatedInput
+    );
+
+    expect(diffB).not.toBeNull();
+    expect(diffB!.changedInputs).toEqual(
+      expect.arrayContaining([
+        'City: Delhi-NCR → Noida',
+        'School start: 08:00 → 08:15',
+        'Earliest ready time: 07:00 → 07:10',
+        'Commute duration: 25 min → 30 min',
+        'Budget: 150 INR → 2 USD',
+        'Home purifier: none → hepa_purifier'
+      ])
+    );
+    expect(
+      diffB!.whatChanged.some((line) => line.includes('Indoor Air Quality'))
+    ).toBe(true);
+    expect(
+      diffB!.whatStayedRelevant.some((line) =>
+        line.includes('Morning travel option stayed')
+      )
+    ).toBe(true);
+
+    // Transition into NO_FEASIBLE_OPTION conflict state
+    const impossibleInput: HouseholdInput = {
+      ...DEFAULT_HOUSEHOLD_INPUT,
+      travelOptions: {
+        schoolBus: false,
+        metroOrPublicTransit: false,
+        carpool: false,
+        walkOrCycle: true,
+        privateCar: false
+      }
+    };
+    const conflictPlan = buildMorningPlan(impossibleInput, SEVERE_DELHI_AQ);
+    const conflictDiff = computePlanDiff(
+      {
+        selectedModeId: planA.selectedModeId,
+        selectedModeLabel: planA.selectedModeLabel,
+        recommendedDepartureTime: planA.recommendedDepartureTime,
+        allocatedTravelCostInr: planA.allocatedTravelCostInr,
+        indoorActionTitle: planA.recommendations.indoorAirQuality.title,
+        sustainableActionTitle: planA.recommendations.sustainableAlternative.title,
+        householdInput: DEFAULT_HOUSEHOLD_INPUT
+      },
+      conflictPlan,
+      impossibleInput
+    );
+    expect(conflictDiff?.whyItChanged).toContain('Shared School Bus');
+    expect(
+      conflictDiff?.whatChanged.some((line) =>
+        line.includes('Sustainable Community Alternative')
+      )
+    ).toBe(true);
   });
 });
 

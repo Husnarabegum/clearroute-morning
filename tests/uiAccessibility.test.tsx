@@ -248,8 +248,11 @@ describe('UI Accessibility, Keyboard Workflow & Request Efficiency', () => {
       screen.getByRole('button', { name: /Generate Morning Plan/i })
     );
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      /Daily budget cannot be negative/i
+    const alertEl = await screen.findByRole('alert');
+    expect(alertEl).toHaveTextContent(/Daily budget cannot be negative/i);
+    expect(alertEl).toHaveFocus();
+    expect(screen.getByRole('contentinfo')).toHaveTextContent(
+      /US EPA May 2024 PM2\.5/i
     );
     expect(fetchCalls).toHaveLength(1);
   });
@@ -292,6 +295,26 @@ describe('UI Accessibility, Keyboard Workflow & Request Efficiency', () => {
             { status: 200 }
           );
         }
+        if (url === '/api/plan' && method === 'POST') {
+          const body = JSON.parse(String(init?.body ?? '{}'));
+          const activeAq =
+            body.airQuality ?? SAMPLE_AIR_QUALITY_PRESETS.delhi_severe_winter!;
+          const plan = buildMorningPlan(body.householdInput, activeAq);
+          return new Response(
+            JSON.stringify({
+              plan,
+              diff: null,
+              aiExplanation: {
+                text: 'Deterministic conflict summary.',
+                source: 'Deterministic Fallback (Gemini Unavailable)',
+                model: null,
+                usedFallback: true,
+                note: null
+              }
+            }),
+            { status: 200 }
+          );
+        }
         return new Response(JSON.stringify({ error: 'Not found' }), {
           status: 404
         });
@@ -315,6 +338,7 @@ describe('UI Accessibility, Keyboard Workflow & Request Efficiency', () => {
       screen.getByRole('button', { name: /Enter PM2\.5 Manually/i })
     );
     const manualInput = screen.getByLabelText(/Manual Local PM2\.5 Reading/i);
+    expect(manualInput).toHaveFocus();
     await user.clear(manualInput);
     await user.type(manualInput, '180');
     await user.click(
@@ -324,5 +348,39 @@ describe('UI Accessibility, Keyboard Workflow & Request Efficiency', () => {
     await waitFor(() => {
       expect(screen.getByText(/180\.0 µg\/m³/i)).toBeInTheDocument();
     });
+
+    // Trigger conflict state when only Walk / Cycle (blocked by smog) and Car (> ₹150 budget) remain
+    await user.click(
+      screen.getByRole('checkbox', { name: /Shared School Bus/i })
+    );
+    await user.click(
+      screen.getByRole('checkbox', { name: /Metro \/ Public Transit/i })
+    );
+    await user.click(
+      screen.getByRole('checkbox', { name: /3-Family School Carpool/i })
+    );
+    await user.click(
+      screen.getByRole('button', { name: /Generate Morning Plan/i })
+    );
+
+    expect(
+      await screen.findByText(/Which constraint can change today\?/i)
+    ).toBeInTheDocument();
+
+    // Switch community category & exercise Copy Safe Message fallback/action
+    const categorySelect = screen.getByLabelText(/Notice Purpose/i);
+    await user.selectOptions(categorySelect, 'carpool-corridor');
+    await user.click(screen.getByRole('button', { name: /Copy Safe Message/i }));
+    expect(
+      await screen.findByText(/Copied anonymous parent-group message to clipboard/i)
+    ).toBeInTheDocument();
+
+    // Reset button restores Delhi-NCR defaults
+    await user.click(
+      screen.getByRole('button', { name: /Reset Delhi-NCR Defaults/i })
+    );
+    expect(
+      screen.getByRole('button', { name: /Generate Morning Plan/i })
+    ).toBeInTheDocument();
   });
 });

@@ -5,7 +5,10 @@ import {
   evaluateAirQualityStaleness
 } from '../../shared/airQualityUtils.js';
 import { SAMPLE_AIR_QUALITY_PRESETS } from '../../shared/constants.js';
-import { ManualAirQualityInputSchema } from '../../shared/validation.js';
+import {
+  CityNameSchema,
+  ManualAirQualityInputSchema
+} from '../../shared/validation.js';
 import type { AirQualityService } from '../services/airQualityService.js';
 
 export function createAirQualityRouter(
@@ -15,17 +18,20 @@ export function createAirQualityRouter(
 
   router.get('/', async (req, res) => {
     const rawCity =
-      typeof req.query.city === 'string' ? req.query.city.trim() : '';
+      typeof req.query.city === 'string' ? req.query.city : '';
+    const parsedCity = CityNameSchema.safeParse(rawCity);
 
-    if (rawCity.length < 2 || rawCity.length > 80) {
+    if (!parsedCity.success) {
       res.status(400).json({
         status: 'invalid',
-        error: 'City query parameter must be between 2 and 80 characters.'
+        error:
+          parsedCity.error.issues[0]?.message ??
+          'City query parameter is invalid.'
       });
       return;
     }
 
-    const result = await airQualityService.getAirQualityForCity(rawCity);
+    const result = await airQualityService.getAirQualityForCity(parsedCity.data);
     if (!result.ok) {
       res.status(result.code === 'NOT_FOUND' ? 404 : 503).json({
         status: 'unavailable',

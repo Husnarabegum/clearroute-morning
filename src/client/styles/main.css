@@ -586,3 +586,17 @@ table.eval-table {
   align-items: end;
 }
 
+.eval-table th[scope='row'] {
+  background: transparent;
+  font-weight: 700;
+}
+
+.app-footer {
+  margin-top: 1.5rem;
+  padding: 0.9rem 1.15rem;
+  border-top: 1px solid var(--border-color);
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+  text-align: center;
+}
+

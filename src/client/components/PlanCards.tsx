@@ -124,14 +124,19 @@ export function PlanCards({ plan, aiExplanation, currency }: PlanCardsProps) {
         )}
       </section>
 
-      <div className="plan-cards-grid">
-        <RecommendationCard
-          block={plan.recommendations.routine}
-          isConflict={isConflict}
-        />
-        <RecommendationCard block={plan.recommendations.indoorAirQuality} />
-        <RecommendationCard block={plan.recommendations.sustainableAlternative} />
-      </div>
+      <section aria-labelledby="rec-plan-heading">
+        <h2 id="rec-plan-heading" className="sr-only">
+          Actionable Morning Clean-Air Recommendations
+        </h2>
+        <div className="plan-cards-grid">
+          <RecommendationCard
+            block={plan.recommendations.routine}
+            isConflict={isConflict}
+          />
+          <RecommendationCard block={plan.recommendations.indoorAirQuality} />
+          <RecommendationCard block={plan.recommendations.sustainableAlternative} />
+        </div>
+      </section>
 
       <section className="card" aria-labelledby="travel-eval-heading">
         <h2 id="travel-eval-heading">
@@ -162,9 +167,7 @@ export function PlanCards({ plan, aiExplanation, currency }: PlanCardsProps) {
                 const isSelected = item.modeId === plan.selectedModeId;
                 return (
                   <tr key={item.modeId}>
-                    <td>
-                      <strong>{item.label}</strong>
-                    </td>
+                    <th scope="row">{item.label}</th>
                     <td>{item.available ? 'Yes' : 'No'}</td>
                     <td>{item.estimatedCostDisplay}</td>
                     <td>{item.requiredMinutes} min</td>

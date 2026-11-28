@@ -235,6 +235,20 @@ describe('Express API integration (offline, repeatable without live API keys)', 
     });
 
     const sampleAq = SAMPLE_AIR_QUALITY_PRESETS.delhi_severe_winter!;
+    const liveAqRes = await invokeApp(
+      app,
+      'GET',
+      '/api/air-quality?city=Delhi-NCR'
+    );
+    expect(liveAqRes.status).toBe(200);
+    expect(liveAqRes.body.status).toBe('ok');
+    expect(liveAqRes.body.airQuality.pm25UgM3).toBe(245);
+
+    const invalidChatRes = await invokeApp(app, 'POST', '/api/chat', {
+      question: ''
+    });
+    expect(invalidChatRes.status).toBe(400);
+
     const planRes = await invokeApp(app, 'POST', '/api/plan', {
       householdInput: DEFAULT_HOUSEHOLD_INPUT,
       airQuality: sampleAq
@@ -301,6 +315,36 @@ describe('Express API integration (offline, repeatable without live API keys)', 
     expect(aqFailRes.body.status).toBe('unavailable');
     expect(aqFailRes.body.samplePresets.length).toBeGreaterThan(0);
 
+    const invalidAqQueryRes = await invokeApp(
+      app,
+      'GET',
+      '/api/air-quality?city=%3Cscript%3E'
+    );
+    expect(invalidAqQueryRes.status).toBe(400);
+    expect(invalidAqQueryRes.body.status).toBe('invalid');
+
+    const samplesRes = await invokeApp(app, 'GET', '/api/air-quality/samples');
+    expect(samplesRes.status).toBe(200);
+    expect(samplesRes.body.samples.length).toBeGreaterThanOrEqual(3);
+
+    const unknownApiRes = await invokeApp(app, 'GET', '/api/does-not-exist');
+    expect(unknownApiRes.status).toBe(404);
+    expect(unknownApiRes.body.error).toContain('not found');
+
+    const okCommunityPost = await invokeApp(app, 'POST', '/api/community', {
+      category: 'no-idling',
+      corridorZone: 'North Gate Drop-off',
+      schoolWindow: '07:45-08:05',
+      message: 'Please switch off idling engines near the North Gate bay.'
+    });
+    expect(okCommunityPost.status).toBe(201);
+    expect(okCommunityPost.body.notice.corridorZone).toBe('North Gate Drop-off');
+    const communityListRes = await invokeApp(app, 'GET', '/api/community');
+    expect(communityListRes.status).toBe(200);
+    expect(communityListRes.body.notices[0].id).toBe(
+      okCommunityPost.body.notice.id
+    );
+
     const invalidPlanRes = await invokeApp(app, 'POST', '/api/plan', {
       householdInput: {
         ...DEFAULT_HOUSEHOLD_INPUT,
@@ -308,6 +352,13 @@ describe('Express API integration (offline, repeatable without live API keys)', 
       }
     });
     expect(invalidPlanRes.status).toBe(400);
+
+    const aqUnavailablePlanRes = await invokeApp(app, 'POST', '/api/plan', {
+      householdInput: DEFAULT_HOUSEHOLD_INPUT
+    });
+    expect(aqUnavailablePlanRes.status).toBe(503);
+    expect(aqUnavailablePlanRes.body.error).toBeTruthy();
+    expect(aqUnavailablePlanRes.body.code).toBe('UPSTREAM_UNAVAILABLE');
 
     const piiPostRes = await invokeApp(app, 'POST', '/api/community', {
       category: 'carpool-corridor',
@@ -334,12 +385,20 @@ describe('Express API integration (offline, repeatable without live API keys)', 
     expect(
       sanitizeErrorMessage(new Error('Auth failed: Bearer secret_token_123456'))
     ).toBe('Auth failed: Bearer [REDACTED]');
+    expect(
+      sanitizeErrorMessage(
+        new Error('GET https://api.example.com/v1?key=secret_query_token123 failed')
+      )
+    ).toBe('GET https://api.example.com/v1?key=[REDACTED_KEY] failed');
     expect(aqFailRes.headers['content-security-policy']).toContain(
       "default-src 'self'"
     );
     expect(aqFailRes.headers['content-security-policy']).not.toContain(
       "'unsafe-inline'"
     );
+    expect(aqFailRes.headers['cross-origin-opener-policy']).toBe('same-origin');
+    expect(aqFailRes.headers['cross-origin-resource-policy']).toBe('same-origin');
+    expect(aqFailRes.headers['cache-control']).toBe('no-store');
 
     const cache = new BoundedTtlCache<number>(2);
     cache.set('a', 1, 1000, 0);

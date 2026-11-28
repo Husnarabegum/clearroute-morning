@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import type { AirQualityReading } from '../../shared/types.js';
 import type { SamplePresetItem } from '../api/client.js';
 
@@ -42,6 +42,14 @@ export function AirQualityBanner({
   const [showManualForm, setShowManualForm] = useState(false);
   const [manualPm25Input, setManualPm25Input] = useState('245');
   const [manualError, setManualError] = useState<string | null>(null);
+  const [statusAnnouncement, setStatusAnnouncement] = useState<string | null>(null);
+  const manualInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (showManualForm) {
+      manualInputRef.current?.focus();
+    }
+  }, [showManualForm]);
 
   async function handleManualSubmit(event: FormEvent) {
     event.preventDefault();
@@ -52,6 +60,7 @@ export function AirQualityBanner({
     }
     setManualError(null);
     await onApplyManual(num);
+    setStatusAnnouncement(`Applied manual PM2.5 reading of ${num} µg/m³.`);
     setShowManualForm(false);
   }
 
@@ -135,7 +144,12 @@ export function AirQualityBanner({
             key={preset.key}
             type="button"
             className="btn btn--small"
-            onClick={() => onSelectSample(preset.reading)}
+            onClick={() => {
+              onSelectSample(preset.reading);
+              setStatusAnnouncement(
+                `Loaded ${preset.reading.resolvedLocation} (${preset.reading.pm25UgM3} µg/m³ PM2.5, US AQI ${preset.reading.usAqi}).`
+              );
+            }}
           >
             Load {preset.reading.resolvedLocation.replace('Sample: ', '')} (
             {preset.reading.pm25UgM3} µg/m³)
@@ -146,20 +160,32 @@ export function AirQualityBanner({
           type="button"
           className="btn btn--small"
           aria-expanded={showManualForm}
+          aria-controls="manual-pm25-form"
           onClick={() => setShowManualForm((prev) => !prev)}
         >
           {showManualForm ? 'Close Manual Entry' : 'Enter PM2.5 Manually'}
         </button>
       </div>
 
+      {statusAnnouncement && (
+        <p className="sr-only" role="status" aria-live="polite">
+          {statusAnnouncement}
+        </p>
+      )}
+
       {showManualForm && (
-        <form onSubmit={handleManualSubmit} className="form-divider">
+        <form
+          id="manual-pm25-form"
+          onSubmit={handleManualSubmit}
+          className="form-divider"
+        >
           <div className="form-row-2 align-end">
             <div className="form-field mb-0">
               <label htmlFor="manual-pm25-input">
                 Manual Local PM2.5 Reading (µg/m³)
               </label>
               <input
+                ref={manualInputRef}
                 id="manual-pm25-input"
                 type="number"
                 step="0.1"

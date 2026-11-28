@@ -21,10 +21,10 @@ The application strictly separates **external services**, **deterministic decisi
 | :--- | :--- | :--- |
 | **Shared Types & Rules** | [`src/shared/types.ts`](src/shared/types.ts), [`src/shared/constants.ts`](src/shared/constants.ts), [`src/shared/airQualityUtils.ts`](src/shared/airQualityUtils.ts) | Explicit typed units (`µg/m³`, `minutes`, `INR`/`USD`), 2024 US EPA PM2.5 AQI breakpoints (including Beyond-the-AQI extrapolation), staleness checks, and single-source travel/IAQ cost & emission tables. |
 | **Validation & Privacy Guard** | [`src/shared/validation.ts`](src/shared/validation.ts) | Zod bounds validation for household inputs, manual PM2.5 entries, chat payloads, and community PII blocking (`detectCommunityPii`). |
-| **Decision Engine** | [`src/shared/travelEvaluator.ts`](src/shared/travelEvaluator.ts), [`src/shared/planRecommendations.ts`](src/shared/planRecommendations.ts), [`src/shared/planDiff.ts`](src/shared/planDiff.ts), [`src/shared/decisionEngine.ts`](src/shared/decisionEngine.ts) | Modular deterministic planner (`buildMorningPlan`, `evaluateBusAvailability`, `computePlanDiff`) enforcing availability, budget, timing, and PM2.5 safety limits before AI runs. |
-| **External Services** | [`src/server/services/boundedCache.ts`](src/server/services/boundedCache.ts), [`src/server/services/airQualityService.ts`](src/server/services/airQualityService.ts), [`src/server/services/geminiFallbacks.ts`](src/server/services/geminiFallbacks.ts), [`src/server/services/geminiService.ts`](src/server/services/geminiService.ts), [`src/server/services/communityStore.ts`](src/server/services/communityStore.ts) | Bounded TTL cache, Open-Meteo client with 15-min AQ caching & timeout handling, server-only `@google/genai` client with labeled deterministic fallback, and in-memory notice store. |
-| **HTTP API & Security** | [`src/server/app.ts`](src/server/app.ts), [`src/server/routes/`](src/server/routes/) | Express routes (`/api/bootstrap`, `/api/air-quality`, `/api/plan`, `/api/chat`, `/api/community`), 64 KB payload limit, rate-bucket pruning, strict CSP (`style-src 'self'`), and static production serving. |
-| **Presentation UI** | [`src/client/App.tsx`](src/client/App.tsx), [`src/client/components/`](src/client/components/), [`src/client/styles/main.css`](src/client/styles/main.css) | Keyboard-accessible React UI with external CSS (zero inline styles), source/timestamp/units, all three recommendation cards, explicit emissions vs. personal exposure split, visible assumptions, plan diff, coach Q&A, and community board. |
+| **Decision Engine** | [`src/shared/travelEvaluator.ts`](src/shared/travelEvaluator.ts), [`src/shared/planRecommendations.ts`](src/shared/planRecommendations.ts), [`src/shared/indoorAndCommunityRecommendations.ts`](src/shared/indoorAndCommunityRecommendations.ts), [`src/shared/planDiff.ts`](src/shared/planDiff.ts), [`src/shared/decisionEngine.ts`](src/shared/decisionEngine.ts) | Modular deterministic planner (`buildMorningPlan`, `evaluateBusAvailability`, `computePlanDiff`) enforcing availability, budget, timing, and PM2.5 safety limits before AI runs. |
+| **External Services** | [`src/server/services/boundedCache.ts`](src/server/services/boundedCache.ts), [`src/server/services/airQualityService.ts`](src/server/services/airQualityService.ts), [`src/server/services/geminiPrompts.ts`](src/server/services/geminiPrompts.ts), [`src/server/services/geminiFallbacks.ts`](src/server/services/geminiFallbacks.ts), [`src/server/services/geminiService.ts`](src/server/services/geminiService.ts), [`src/server/services/communityStore.ts`](src/server/services/communityStore.ts) | Bounded TTL cache, Open-Meteo client with 15-min AQ caching & timeout handling, server-only `@google/genai` client with labeled deterministic fallback, and in-memory notice store. |
+| **HTTP API & Security** | [`src/server/app.ts`](src/server/app.ts), [`src/server/routes/`](src/server/routes/) | Express routes (`/api/bootstrap`, `/api/air-quality`, `/api/plan`, `/api/chat`, `/api/community`), 64 KB payload limit, `trust proxy` + `Cache-Control: no-store`, rate-bucket pruning, strict CSP (`style-src 'self'`), `COOP`/`CORP` headers, JSON `/api/*` 404 handling, and static production serving. |
+| **Presentation UI** | [`src/client/App.tsx`](src/client/App.tsx), [`src/client/components/`](src/client/components/), [`src/client/styles/main.css`](src/client/styles/main.css) | Keyboard-accessible React UI (`HouseholdForm`, `TravelOptionsFieldset`, `HomeContextFieldset`, `AirQualityBanner`, `PlanCards`, `PlanComparisonDiff`, `GeminiCoachPanel`, `CommunityActionPanel`) with external CSS (zero inline styles), focus management, semantic landmarks, and explicit emissions vs. personal exposure split. |
 
 ### Key Design Decisions
 
@@ -77,10 +77,12 @@ npm run dev
 ```
 - Frontend dev server: `http://localhost:5173` (proxies `/api/*` to Express on `http://localhost:3001`).
 
-### Type Check, Tests, and Production Build
+### Lint, Type Check, Tests, Coverage, and Production Build
 ```bash
+npm run lint
 npm run typecheck
 npm test
+npm run test:coverage
 npm run build
 # macOS / Linux:
 NODE_ENV=production npm start

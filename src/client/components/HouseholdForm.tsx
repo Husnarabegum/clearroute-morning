@@ -1,18 +1,8 @@
 import { useRef, useState, type FormEvent } from 'react';
-import {
-  HOME_PURIFIER_LABELS,
-  HOME_VENTILATION_LABELS,
-  TRAVEL_MODE_ORDER,
-  TRAVEL_MODE_SPECS,
-  formatCurrencyFromInr
-} from '../../shared/constants.js';
-import type {
-  HomePurifierType,
-  HomeVentilationType,
-  HouseholdInput,
-  TravelModeId
-} from '../../shared/types.js';
+import type { HouseholdInput, TravelModeId } from '../../shared/types.js';
 import { HouseholdInputSchema } from '../../shared/validation.js';
+import { HomeContextFieldset } from './HomeContextFieldset.js';
+import { TravelOptionsFieldset } from './TravelOptionsFieldset.js';
 
 interface HouseholdFormProps {
   value: HouseholdInput;
@@ -23,6 +13,19 @@ interface HouseholdFormProps {
   isSubmitting: boolean;
 }
 
+function describeField(
+  errorId: string,
+  hasError: boolean,
+  hintId?: string
+): string | undefined {
+  if (hasError && hintId) return `${hintId} ${errorId}`;
+  if (hasError) return errorId;
+  return hintId;
+}
+
+/**
+ * Household constraints, available travel modes, budget, and indoor air-quality context form.
+ */
 export function HouseholdForm({
   value,
   onChange,
@@ -91,10 +94,15 @@ export function HouseholdForm({
           <input
             id="city-input"
             type="text"
+            autoComplete="address-level2"
             value={value.city}
             onChange={(e) => onChange({ ...value, city: e.target.value })}
             aria-invalid={Boolean(fieldErrors.city)}
-            aria-describedby={fieldErrors.city ? 'city-error' : 'city-hint'}
+            aria-describedby={describeField(
+              'city-error',
+              Boolean(fieldErrors.city),
+              'city-hint'
+            )}
           />
           <span id="city-hint" className="field-hint">
             Example: Delhi-NCR, Lahore, Bengaluru, London.
@@ -117,9 +125,10 @@ export function HouseholdForm({
                 onChange({ ...value, schoolStartTime: e.target.value })
               }
               aria-invalid={Boolean(fieldErrors.schoolStartTime)}
-              aria-describedby={
-                fieldErrors.schoolStartTime ? 'school-start-error' : undefined
-              }
+              aria-describedby={describeField(
+                'school-start-error',
+                Boolean(fieldErrors.schoolStartTime)
+              )}
             />
             {fieldErrors.schoolStartTime && (
               <p id="school-start-error" className="field-error">
@@ -138,11 +147,11 @@ export function HouseholdForm({
                 onChange({ ...value, earliestReadyTime: e.target.value })
               }
               aria-invalid={Boolean(fieldErrors.earliestReadyTime)}
-              aria-describedby={
-                fieldErrors.earliestReadyTime
-                  ? 'earliest-ready-error'
-                  : 'earliest-ready-hint'
-              }
+              aria-describedby={describeField(
+                'earliest-ready-error',
+                Boolean(fieldErrors.earliestReadyTime),
+                'earliest-ready-hint'
+              )}
             />
             <span id="earliest-ready-hint" className="field-hint">
               When your child is ready to step out.
@@ -164,19 +173,24 @@ export function HouseholdForm({
             type="number"
             min={5}
             max={180}
-            value={Number.isNaN(value.commuteDurationMinutes) ? '' : value.commuteDurationMinutes}
+            value={
+              Number.isNaN(value.commuteDurationMinutes)
+                ? ''
+                : value.commuteDurationMinutes
+            }
             onChange={(e) =>
               onChange({
                 ...value,
-                commuteDurationMinutes: e.target.value === '' ? NaN : Number(e.target.value)
+                commuteDurationMinutes:
+                  e.target.value === '' ? NaN : Number(e.target.value)
               })
             }
             aria-invalid={Boolean(fieldErrors.commuteDurationMinutes)}
-            aria-describedby={
-              fieldErrors.commuteDurationMinutes
-                ? 'commute-duration-error'
-                : 'commute-duration-hint'
-            }
+            aria-describedby={describeField(
+              'commute-duration-error',
+              Boolean(fieldErrors.commuteDurationMinutes),
+              'commute-duration-hint'
+            )}
           />
           <span id="commute-duration-hint" className="field-hint">
             Used to compute door-to-door time and estimated distance per mode.
@@ -191,7 +205,8 @@ export function HouseholdForm({
         <div className="form-row-2">
           <div className="form-field">
             <label htmlFor="daily-budget">
-              Daily Morning Budget ({value.budgetCurrency === 'INR' ? '₹ INR/day' : '$ USD/day'})
+              Daily Morning Budget (
+              {value.budgetCurrency === 'INR' ? '₹ INR/day' : '$ USD/day'})
             </label>
             <input
               id="daily-budget"
@@ -203,13 +218,15 @@ export function HouseholdForm({
               onChange={(e) =>
                 onChange({
                   ...value,
-                  dailyBudget: e.target.value === '' ? NaN : Number(e.target.value)
+                  dailyBudget:
+                    e.target.value === '' ? NaN : Number(e.target.value)
                 })
               }
               aria-invalid={Boolean(fieldErrors.dailyBudget)}
-              aria-describedby={
-                fieldErrors.dailyBudget ? 'daily-budget-error' : undefined
-              }
+              aria-describedby={describeField(
+                'daily-budget-error',
+                Boolean(fieldErrors.dailyBudget)
+              )}
             />
             {fieldErrors.dailyBudget && (
               <p id="daily-budget-error" className="field-error">
@@ -236,88 +253,26 @@ export function HouseholdForm({
           </div>
         </div>
 
-        <fieldset>
-          <legend>Travel Options Actually Available Today</legend>
-          {TRAVEL_MODE_ORDER.map((modeId) => {
-            const spec = TRAVEL_MODE_SPECS[modeId];
-            const costLabel = formatCurrencyFromInr(
-              spec.costInr,
-              value.budgetCurrency
-            );
-            return (
-              <label key={modeId} className="checkbox-item">
-                <input
-                  type="checkbox"
-                  checked={value.travelOptions[modeId]}
-                  onChange={(e) => updateTravelOption(modeId, e.target.checked)}
-                />
-                <span>
-                  {spec.label} ({costLabel})
-                </span>
-              </label>
-            );
-          })}
-        </fieldset>
+        <TravelOptionsFieldset
+          travelOptions={value.travelOptions}
+          budgetCurrency={value.budgetCurrency}
+          onToggleMode={updateTravelOption}
+        />
 
-        <fieldset>
-          <legend>Home Indoor Air &amp; Health Context</legend>
-          <div className="form-field">
-            <label htmlFor="home-purifier">Air Filtration Equipment</label>
-            <select
-              id="home-purifier"
-              value={value.homePurifier}
-              onChange={(e) =>
-                onChange({
-                  ...value,
-                  homePurifier: e.target.value as HomePurifierType
-                })
-              }
-            >
-              {Object.entries(HOME_PURIFIER_LABELS).map(([key, label]) => (
-                <option key={key} value={key}>
-                  {label}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="form-field">
-            <label htmlFor="home-ventilation">Home Window / Entry Setup</label>
-            <select
-              id="home-ventilation"
-              value={value.homeVentilation}
-              onChange={(e) =>
-                onChange({
-                  ...value,
-                  homeVentilation: e.target.value as HomeVentilationType
-                })
-              }
-            >
-              {Object.entries(HOME_VENTILATION_LABELS).map(([key, label]) => (
-                <option key={key} value={key}>
-                  {label}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <label className="checkbox-item mb-0">
-            <input
-              type="checkbox"
-              checked={value.childHasAsthmaOrSensitivity}
-              onChange={(e) =>
-                onChange({
-                  ...value,
-                  childHasAsthmaOrSensitivity: e.target.checked
-                })
-              }
-            />
-            <span>
-              Child has asthma or respiratory sensitivity (stricter 35.4 µg/m³ /
-              US AQI 100 active-commute limit)
-            </span>
-          </label>
-        </fieldset>
+        <HomeContextFieldset
+          homePurifier={value.homePurifier}
+          homeVentilation={value.homeVentilation}
+          childHasAsthmaOrSensitivity={value.childHasAsthmaOrSensitivity}
+          onChangePurifier={(homePurifier) =>
+            onChange({ ...value, homePurifier })
+          }
+          onChangeVentilation={(homeVentilation) =>
+            onChange({ ...value, homeVentilation })
+          }
+          onChangeAsthma={(childHasAsthmaOrSensitivity) =>
+            onChange({ ...value, childHasAsthmaOrSensitivity })
+          }
+        />
 
         <div className="button-row">
           <button
