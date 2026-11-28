@@ -364,3 +364,23 @@ describe('airQualityUtils — 2024 EPA breakpoints & staleness', () => {
     expect(evaluateAirQualityStaleness(fresh, now).isStale).toBe(false);
   });
 });
+
+describe('travel estimate boundaries', () => {
+  it('rounds the bus emissions saving only after subtracting full-precision estimates', () => {
+    const bus = evaluateBusAvailability(
+      { ...DEFAULT_HOUSEHOLD_INPUT, commuteDurationMinutes: 9 }, 60, 10
+    );
+    // A 7.2 km round trip saves 7.2 × (0.18 - 0.028) kg.
+    expect(bus.co2eSavedVsSoloCarKg).toBe(1.09);
+  });
+
+  it('avoids suggesting a previous-day departure for a same-day school run', () => {
+    const plan = buildMorningPlan({
+      ...DEFAULT_HOUSEHOLD_INPUT,
+      earliestReadyTime: '00:01',
+      schoolStartTime: '00:05'
+    }, SEVERE_DELHI_AQ);
+    expect(plan.routineStatus).toBe('NO_FEASIBLE_OPTION');
+    expect(plan.constraintChangePrompts.some(p => p.constraint === 'Morning timing window')).toBe(false);
+  });
+});

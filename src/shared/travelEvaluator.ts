@@ -2,7 +2,6 @@ import {
   ASSUMED_MOTORIZED_SPEED_KM_PER_HOUR,
   PM25_ACTIVE_COMMUTE_CAP_UG_M3,
   PM25_SENSITIVE_ACTIVE_CAP_UG_M3,
-  PM25_VERY_UNHEALTHY_THRESHOLD_UG_M3,
   SOLO_CAR_EMISSION_KG_PER_KM,
   TRAVEL_MODE_ORDER,
   TRAVEL_MODE_SPECS,
@@ -19,6 +18,10 @@ import type {
   TravelOptionEvaluation
 } from './types.js';
 import { formatMinutesToTime, parseTimeToMinutes } from './validation.js';
+
+export function estimateOneWayDistanceKm(commuteMinutes: number): number {
+  return (commuteMinutes / 60) * ASSUMED_MOTORIZED_SPEED_KM_PER_HOUR;
+}
 
 export function computeAvailableWindowMinutes(
   earliestReadyTime: string,
@@ -50,15 +53,12 @@ export function checkTravelConstraints(
     Math.round(input.commuteDurationMinutes * spec.durationMultiplier) +
     spec.boardingBufferMinutes;
 
-  const estimatedOneWayDistanceKm =
-    (input.commuteDurationMinutes / 60) * ASSUMED_MOTORIZED_SPEED_KM_PER_HOUR;
-  const roundTripKm = estimatedOneWayDistanceKm * 2;
-  const emissionsKgCo2ePerRoundTrip = Number(
-    (roundTripKm * spec.emissionsKgCo2ePerStudentKm).toFixed(2)
-  );
+  const roundTripKm = estimateOneWayDistanceKm(input.commuteDurationMinutes) * 2;
+  const modeEmissions = roundTripKm * spec.emissionsKgCo2ePerStudentKm;
   const soloCarEmissions = roundTripKm * SOLO_CAR_EMISSION_KG_PER_KM;
+  const emissionsKgCo2ePerRoundTrip = Number(modeEmissions.toFixed(2));
   const co2eSavedVsSoloCarKg = Number(
-    Math.max(0, soloCarEmissions - emissionsKgCo2ePerRoundTrip).toFixed(2)
+    Math.max(0, soloCarEmissions - modeEmissions).toFixed(2)
   );
 
   const activePm25Cap =
@@ -164,15 +164,7 @@ export function evaluateAllTravelOptions(
   usAqi?: number
 ): TravelOptionEvaluation[] {
   return TRAVEL_MODE_ORDER.map((modeId) =>
-    modeId === 'schoolBus'
-      ? evaluateBusAvailability(input, availableWindowMinutes, pm25UgM3, usAqi)
-      : checkTravelConstraints(
-          modeId,
-          input,
-          availableWindowMinutes,
-          pm25UgM3,
-          usAqi
-        )
+    checkTravelConstraints(modeId, input, availableWindowMinutes, pm25UgM3, usAqi)
   );
 }
 
@@ -185,9 +177,6 @@ function computeExposureRiskLevel(
   }
   if (!enclosedCabin && pm25UgM3 > PM25_ACTIVE_COMMUTE_CAP_UG_M3) {
     return 'High';
-  }
-  if (pm25UgM3 > PM25_VERY_UNHEALTHY_THRESHOLD_UG_M3) {
-    return enclosedCabin ? 'Moderate' : 'High';
   }
   return 'Moderate';
 }
@@ -281,8 +270,11 @@ export function buildConstraintConflictPrompts(
     });
   }
 
+  const schoolStartMinutes = parseTimeToMinutes(input.schoolStartTime);
   const timingBlocked = evaluations
-    .filter((e) => failsOnlyConstraint(e.constraints, 'timing'))
+    .filter((e) =>
+      failsOnlyConstraint(e.constraints, 'timing') && e.requiredMinutes <= schoolStartMinutes
+    )
     .sort((a, b) => a.requiredMinutes - b.requiredMinutes);
 
   if (timingBlocked[0]) {

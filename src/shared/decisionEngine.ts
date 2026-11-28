@@ -1,7 +1,4 @@
-import {
-  ASSUMED_MOTORIZED_SPEED_KM_PER_HOUR,
-  convertCurrencyToInr
-} from './constants.js';
+import { convertCurrencyToInr } from './constants.js';
 import {
   buildIndoorAirQualityRecommendation,
   buildRoutineRecommendation,
@@ -9,6 +6,7 @@ import {
 } from './planRecommendations.js';
 import {
   computeAvailableWindowMinutes,
+  estimateOneWayDistanceKm,
   evaluateAllTravelOptions,
   evaluateBusAvailability,
   selectBestTravelOption
@@ -32,7 +30,7 @@ export function buildMorningPlan(
     input.schoolStartTime
   );
   const estimatedOneWayDistanceKm =
-    (input.commuteDurationMinutes / 60) * ASSUMED_MOTORIZED_SPEED_KM_PER_HOUR;
+    estimateOneWayDistanceKm(input.commuteDurationMinutes);
   const dailyBudgetInr = convertCurrencyToInr(
     input.dailyBudget,
     input.budgetCurrency
