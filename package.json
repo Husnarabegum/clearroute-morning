@@ -1,8 +1,8 @@
 {
-  "name": "school-smog-planner",
+  "name": "clearroute-morning",
   "version": "1.0.0",
   "private": true,
-  "description": "GenAI family morning commute, indoor air quality, and school community action planner for severe urban smog.",
+  "description": "ClearRoute Morning — GenAI school clean-air planner for morning commutes, indoor air quality, and privacy-safe community action.",
   "type": "module",
   "scripts": {
     "dev": "concurrently -n server,client -c cyan,green \"tsx watch src/server/index.ts\" \"vite\"",

@@ -8,6 +8,7 @@ import type { Express, Request, Response } from 'express';
 import { describe, expect, it, vi } from 'vitest';
 import { createApp, sanitizeErrorMessage } from '../src/server/app.js';
 import { AirQualityService } from '../src/server/services/airQualityService.js';
+import { BoundedTtlCache } from '../src/server/services/boundedCache.js';
 import {
   GeminiCoachService,
   type GeminiClientLike
@@ -336,6 +337,19 @@ describe('Express API integration (offline, repeatable without live API keys)', 
     expect(aqFailRes.headers['content-security-policy']).toContain(
       "default-src 'self'"
     );
+    expect(aqFailRes.headers['content-security-policy']).not.toContain(
+      "'unsafe-inline'"
+    );
+
+    const cache = new BoundedTtlCache<number>(2);
+    cache.set('a', 1, 1000, 0);
+    cache.set('b', 2, 1000, 0);
+    expect(cache.get('a', 500)).toBe(1);
+    expect(cache.get('a', 1500)).toBeUndefined(); // expired
+    cache.set('c', 3, 1000, 2000);
+    cache.set('d', 4, 1000, 2000); // triggers max-entry eviction after pruning expired
+    expect(cache.get('c', 2100)).toBe(3);
+    expect(cache.get('d', 2100)).toBe(4);
 
     const manualAqRes = await invokeApp(app, 'POST', '/api/air-quality/manual', {
       city: 'Delhi-NCR',

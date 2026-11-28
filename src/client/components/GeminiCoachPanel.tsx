@@ -98,10 +98,9 @@ export function GeminiCoachPanel({
       </p>
 
       <div
-        className="button-row"
+        className="button-row mb-md"
         role="group"
         aria-label="Suggested coach questions"
-        style={{ marginBottom: '0.75rem' }}
       >
         {quickQuestions.map((presetQ) => (
           <button
@@ -117,24 +116,16 @@ export function GeminiCoachPanel({
       </div>
 
       {turns.length > 0 && (
-        <div className="chat-log" aria-live="polite">
+        <div className="chat-log" aria-live="polite" aria-busy={loading}>
           {turns.map((turn, index) => (
             <div key={`${turn.role}-${index}`} className="chat-turn">
-              <div
-                style={{
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  gap: '0.5rem',
-                  flexWrap: 'wrap',
-                  marginBottom: '0.2rem'
-                }}
-              >
+              <div className="chat-turn-header">
                 <strong>{turn.role === 'user' ? 'Parent' : 'Coach'}</strong>
                 {turn.source && (
                   <span className="badge">Source: {turn.source}</span>
                 )}
               </div>
-              <p style={{ margin: 0 }}>{turn.content}</p>
+              <p className="m-0">{turn.content}</p>
             </div>
           ))}
         </div>

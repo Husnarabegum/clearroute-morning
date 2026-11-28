@@ -40,6 +40,6 @@ const { app, geminiService } = createApp();
 
 app.listen(port, () => {
   console.log(
-    `School Smog Planner server listening on http://localhost:${port} (Gemini configured: ${geminiService.isConfigured() ? 'yes' : 'no — using labeled fallback'})`
+    `ClearRoute Morning server listening on http://localhost:${port} (Gemini configured: ${geminiService.isConfigured() ? 'yes' : 'no — using labeled fallback'})`
   );
 });

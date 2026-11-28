@@ -1,8 +1,26 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   DEFAULT_HOUSEHOLD_INPUT,
-  SAMPLE_AIR_QUALITY_PRESETS
+  SAMPLE_AIR_QUALITY_PRESETS,
+  TRAVEL_MODE_ORDER
 } from '../shared/constants.js';
+
+function areHouseholdInputsEqual(a: HouseholdInput, b: HouseholdInput): boolean {
+  return (
+    a.city === b.city &&
+    a.schoolStartTime === b.schoolStartTime &&
+    a.earliestReadyTime === b.earliestReadyTime &&
+    a.commuteDurationMinutes === b.commuteDurationMinutes &&
+    a.dailyBudget === b.dailyBudget &&
+    a.budgetCurrency === b.budgetCurrency &&
+    a.homePurifier === b.homePurifier &&
+    a.homeVentilation === b.homeVentilation &&
+    a.childHasAsthmaOrSensitivity === b.childHasAsthmaOrSensitivity &&
+    TRAVEL_MODE_ORDER.every(
+      (modeId) => a.travelOptions[modeId] === b.travelOptions[modeId]
+    )
+  );
+}
 import type { PreviousPlanSummaryInput } from '../shared/decisionEngine.js';
 import type {
   AirQualityReading,
@@ -193,7 +211,7 @@ export function App() {
 
   const hasUnappliedFormEdits =
     planInputSnapshot !== null &&
-    JSON.stringify(planInputSnapshot) !== JSON.stringify(householdInput);
+    !areHouseholdInputsEqual(planInputSnapshot, householdInput);
 
   return (
     <div className="page-shell">
@@ -235,12 +253,12 @@ export function App() {
             {!planResult ? (
               <section className="card" aria-labelledby="empty-plan-heading">
                 <h2 id="empty-plan-heading">Ready to Build Your Morning Plan</h2>
-                <p style={{ marginBottom: '0.5rem' }}>
+                <p className="mb-sm">
                   Confirm your city, school start time, available travel modes,
                   and daily budget on the left, then select{' '}
                   <strong>Generate Morning Plan</strong>.
                 </p>
-                <p className="aq-meta" style={{ marginBottom: 0 }}>
+                <p className="aq-meta mb-0">
                   All availability, budget, timing, and smog-safety limits are
                   enforced deterministically in code before Gemini explains your
                   plan.

@@ -1,8 +1,8 @@
-# School Smog Planner
+# ClearRoute Morning (School Clean-Air Planner)
 
 > **Practical Question:** *“Given today’s air quality, our school start time, our budget, and the travel options we actually have, what should our family do this morning?”*
 
-**School Smog Planner** is a full-stack TypeScript web application built for **PromptWars Virtual Challenge 6**. It helps parents and school communities navigate severe winter smog and urban air pollution by combining deterministic constraint enforcement in code with grounded Gemini AI explanations and a privacy-safe school corridor action board.
+**ClearRoute Morning** is a full-stack TypeScript web application built for **PromptWars Virtual Challenge 6**. It helps parents and school communities navigate severe winter smog and urban air pollution by combining deterministic constraint enforcement in code with grounded Gemini AI explanations and a privacy-safe school corridor action board.
 
 ---
 
@@ -15,20 +15,20 @@
 
 ## 2. Approach & Architecture
 
-The application strictly separates **external services**, **deterministic decision logic**, and **presentation**:
+The application strictly separates **external services**, **deterministic decision logic**, and **presentation** into focused single-responsibility modules:
 
 | Layer | Directory / Files | Responsibility |
 | :--- | :--- | :--- |
-| **Shared Types & Rules** | [`src/shared/types.ts`](src/shared/types.ts), [`src/shared/constants.ts`](src/shared/constants.ts), [`src/shared/airQualityUtils.ts`](src/shared/airQualityUtils.ts) | Explicit typed units (`µg/m³`, `minutes`, `INR`/`USD`), 2024 US EPA PM2.5 AQI breakpoints, staleness checks, and single-source travel/IAQ cost & emission tables. |
+| **Shared Types & Rules** | [`src/shared/types.ts`](src/shared/types.ts), [`src/shared/constants.ts`](src/shared/constants.ts), [`src/shared/airQualityUtils.ts`](src/shared/airQualityUtils.ts) | Explicit typed units (`µg/m³`, `minutes`, `INR`/`USD`), 2024 US EPA PM2.5 AQI breakpoints (including Beyond-the-AQI extrapolation), staleness checks, and single-source travel/IAQ cost & emission tables. |
 | **Validation & Privacy Guard** | [`src/shared/validation.ts`](src/shared/validation.ts) | Zod bounds validation for household inputs, manual PM2.5 entries, chat payloads, and community PII blocking (`detectCommunityPii`). |
-| **Decision Engine** | [`src/shared/decisionEngine.ts`](src/shared/decisionEngine.ts) | Pure deterministic solver (`buildMorningPlan`, `evaluateBusAvailability`, `computePlanDiff`) enforcing availability, budget, timing, and PM2.5 safety limits before AI runs. |
-| **External Services** | [`src/server/services/airQualityService.ts`](src/server/services/airQualityService.ts), [`src/server/services/geminiService.ts`](src/server/services/geminiService.ts), [`src/server/services/communityStore.ts`](src/server/services/communityStore.ts) | Server-side Open-Meteo client with 15-min AQ TTL caching & timeout handling, server-only `@google/genai` client with labeled deterministic fallback, and in-memory notice store. |
-| **HTTP API & Security** | [`src/server/app.ts`](src/server/app.ts), [`src/server/routes/`](src/server/routes/) | Express routes (`/api/bootstrap`, `/api/air-quality`, `/api/plan`, `/api/chat`, `/api/community`), 64 KB payload limit, rate limiting, security headers, and static production serving. |
-| **Presentation UI** | [`src/client/App.tsx`](src/client/App.tsx), [`src/client/components/`](src/client/components/) | Keyboard-accessible React UI showing source/timestamp/units, all three recommendation cards, explicit emissions vs. personal exposure split, visible assumptions, plan diff, coach Q&A, and community board. |
+| **Decision Engine** | [`src/shared/travelEvaluator.ts`](src/shared/travelEvaluator.ts), [`src/shared/planRecommendations.ts`](src/shared/planRecommendations.ts), [`src/shared/planDiff.ts`](src/shared/planDiff.ts), [`src/shared/decisionEngine.ts`](src/shared/decisionEngine.ts) | Modular deterministic planner (`buildMorningPlan`, `evaluateBusAvailability`, `computePlanDiff`) enforcing availability, budget, timing, and PM2.5 safety limits before AI runs. |
+| **External Services** | [`src/server/services/boundedCache.ts`](src/server/services/boundedCache.ts), [`src/server/services/airQualityService.ts`](src/server/services/airQualityService.ts), [`src/server/services/geminiFallbacks.ts`](src/server/services/geminiFallbacks.ts), [`src/server/services/geminiService.ts`](src/server/services/geminiService.ts), [`src/server/services/communityStore.ts`](src/server/services/communityStore.ts) | Bounded TTL cache, Open-Meteo client with 15-min AQ caching & timeout handling, server-only `@google/genai` client with labeled deterministic fallback, and in-memory notice store. |
+| **HTTP API & Security** | [`src/server/app.ts`](src/server/app.ts), [`src/server/routes/`](src/server/routes/) | Express routes (`/api/bootstrap`, `/api/air-quality`, `/api/plan`, `/api/chat`, `/api/community`), 64 KB payload limit, rate-bucket pruning, strict CSP (`style-src 'self'`), and static production serving. |
+| **Presentation UI** | [`src/client/App.tsx`](src/client/App.tsx), [`src/client/components/`](src/client/components/), [`src/client/styles/main.css`](src/client/styles/main.css) | Keyboard-accessible React UI with external CSS (zero inline styles), source/timestamp/units, all three recommendation cards, explicit emissions vs. personal exposure split, visible assumptions, plan diff, coach Q&A, and community board. |
 
 ### Key Design Decisions
 
-1. **Deterministic constraints in code; Gemini explains and answers follow-ups:** Travel availability, daily budget, morning departure windows, and child active-commute PM2.5 caps are evaluated strictly in `decisionEngine.ts`. Gemini cannot invent feasible options or bypass constraints.
+1. **Deterministic constraints in code; Gemini explains and answers follow-ups:** Travel availability, daily budget, morning departure windows, and child active-commute PM2.5 caps are evaluated strictly in `travelEvaluator.ts` / `decisionEngine.ts`. Gemini cannot invent feasible options or bypass constraints.
 2. **Emissions vs. Personal Exposure distinction:** Every plan separates *community/tailpipe emissions* (`kg CO2e/round-trip`) from what the child *personally inhales* (e.g., noting that a shared school bus replaces solo car trips yet still exposes riders to roadway PM2.5 unless cabin windows stay shut and a fitted N95/KF94 mask is worn).
 3. **Transparent numbers:** Numerical estimates appear alongside collapsible/visible formulas, factors, and assumptions.
 4. **No silent fake data or key leakage:** `GEMINI_API_KEY` stays strictly on the server. When live air quality fails, the UI alerts the parent and offers clearly labeled sample datasets or manual entry. When Gemini is unavailable, explanations and chat responses are clearly badged `Source: Deterministic Fallback (Gemini Unavailable)`.
@@ -39,18 +39,18 @@ The application strictly separates **external services**, **deterministic decisi
 
 ### Journey from Input to Result
 1. User inputs are validated on both client and server via `HouseholdInputSchema` (`src/shared/validation.ts`), verifying `earliestReadyTime < schoolStartTime`, `commuteDurationMinutes` (`5–180`), and `dailyBudget` (`0–100,000`).
-2. `buildMorningPlan` (`src/shared/decisionEngine.ts`) computes `availableWindowMinutes = schoolStartMinutes - earliestReadyMinutes` and normalizes budget to INR (`convertCurrencyToInr`).
-3. `evaluateAllTravelOptions` evaluates all five modes (`schoolBus`, `metroOrPublicTransit`, `carpool`, `walkOrCycle`, `privateCar`) through one shared rule path (`checkTravelConstraints`), recording per-mode `TravelConstraintChecks` (`availability`, `budget`, `timing`, `airQualitySafety`, `activeDuration`).
+2. `buildMorningPlan` (`src/shared/decisionEngine.ts`) computes `availableWindowMinutes = schoolStartMinutes - earliestReadyMinutes` via `computeAvailableWindowMinutes` and normalizes budget to INR (`convertCurrencyToInr`).
+3. `evaluateAllTravelOptions` (`src/shared/travelEvaluator.ts`) evaluates all five modes (`schoolBus`, `metroOrPublicTransit`, `carpool`, `walkOrCycle`, `privateCar`) through one shared rule path (`checkTravelConstraints`), recording per-mode `TravelConstraintChecks` (`availability`, `budget`, `timing`, `airQualitySafety`, `activeDuration`).
 4. **Exact function handling bus availability:**
-   - **Function:** [`evaluateBusAvailability`](src/shared/decisionEngine.ts) in `src/shared/decisionEngine.ts`.
+   - **Function:** [`evaluateBusAvailability`](src/shared/travelEvaluator.ts) in `src/shared/travelEvaluator.ts` (re-exported from [`src/shared/decisionEngine.ts`](src/shared/decisionEngine.ts)).
    - It checks `input.travelOptions.schoolBus`, bus daily cost (`₹60/day`) against `dailyBudgetInr`, and door-to-door time (`round(commuteDurationMinutes × 1.15) + 5 min`) against `availableWindowMinutes`.
    - **Regression tests catching breakage:**
      - `evaluateBusAvailability accepts Shared School Bus when available, affordable, and on time` in [`tests/decisionEngine.test.ts`](tests/decisionEngine.test.ts)
      - `selects Shared School Bus when available, then switches cleanly when ONLY bus availability changes to false` in [`tests/decisionEngine.test.ts`](tests/decisionEngine.test.ts)
-5. Feasible modes are ranked by `smogPriority` when `PM2.5 > 55.4 µg/m³` (favoring enclosed high-consolidation transit) or `cleanAirPriority` when `PM2.5 <= 55.4 µg/m³` (favoring zero-emission walking/cycling within duration caps).
+5. Feasible modes are ranked by `smogPriority` when `PM2.5 > 55.4 µg/m³` or `US AQI > 150` (favoring enclosed high-consolidation transit) or `cleanAirPriority` otherwise (favoring zero-emission walking/cycling within duration caps).
 6. If zero travel modes pass all rules, `routineStatus` becomes `'NO_FEASIBLE_OPTION'`, listing each mode's disqualification reason. `buildConstraintConflictPrompts` reuses the same `TravelConstraintChecks` via `failsOnlyConstraint` so single-constraint suggestions (such as leaving earlier) are shown only when that single change genuinely unlocks the mode (verified by regression tests in [`tests/decisionEngine.test.ts`](tests/decisionEngine.test.ts)).
-7. Remaining budget (`dailyBudgetInr - allocatedTravelCostInr`) and home setup (`homePurifier`, `homeVentilation`) determine the **Indoor Air Quality** recommendation, while active transit/smog conditions shape the **Sustainable Community Alternative**.
-8. `computePlanDiff` compares the previous plan snapshot against the new plan to surface **what changed**, **what stayed relevant**, and **why**.
+7. Remaining budget (`dailyBudgetInr - allocatedTravelCostInr`) and home setup (`homePurifier`, `homeVentilation`) determine the **Indoor Air Quality** recommendation, while active transit/smog conditions shape the **Sustainable Community Alternative** (`src/shared/planRecommendations.ts`).
+8. `computePlanDiff` (`src/shared/planDiff.ts`) compares the previous plan snapshot against the new plan to surface **what changed**, **what stayed relevant**, and **why**.
 
 ---
 
@@ -93,8 +93,8 @@ Then open `http://localhost:3000` (or the configured `PORT`).
 
 ## 5. Data Sources
 
-- **Live Air Quality & Geocoding:** [Open-Meteo Geocoding API](https://geocoding-api.open-meteo.com/v1/search) and [Open-Meteo Air Quality API](https://air-quality-api.open-meteo.com/v1/air-quality) (`current=pm2_5,pm10,us_aqi`, units `µg/m³` and `US AQI`). Query alias normalization maps `Delhi-NCR` to `New Delhi`. Responses are cached for 15 minutes on the server and flagged stale if older than 3 hours.
-- **AQI Category Classification:** Revised May 2024 US EPA 24-hour `PM2.5` AQI breakpoints implemented in [`src/shared/airQualityUtils.ts`](src/shared/airQualityUtils.ts).
+- **Live Air Quality & Geocoding:** [Open-Meteo Geocoding API](https://geocoding-api.open-meteo.com/v1/search) and [Open-Meteo Air Quality API](https://air-quality-api.open-meteo.com/v1/air-quality) (`current=pm2_5,pm10,us_aqi`, units `µg/m³` and `US AQI`). Query alias normalization maps `Delhi-NCR` to `New Delhi`. Responses are cached for 15 minutes on the server (`BoundedTtlCache`) and flagged stale if older than 3 hours.
+- **AQI Category Classification:** Revised May 2024 US EPA 24-hour `PM2.5` AQI breakpoints implemented in [`src/shared/airQualityUtils.ts`](src/shared/airQualityUtils.ts), including exact `225.5 → 301` and `325.4 → 500` endpoints and linear Beyond-the-AQI extrapolation above `325.4 µg/m³`.
 - **Sample & Manual Fallbacks:** Explicitly labeled sample presets (`Delhi-NCR Winter Inversion 245 µg/m³`, `Moderate Urban 38 µg/m³`, `Clean Morning 8.5 µg/m³`) and parent-entered manual `PM2.5` readings (`POST /api/air-quality/manual`).
 - **Generative AI:** Google Gemini via the official `@google/genai` SDK (defaults to `gemini-3.5-flash-lite`, configurable via `GEMINI_MODEL`), executed strictly server-side with an `AbortSignal`-backed 18-second timeout, non-PII failure classification (`timeout`, `rate_limit`, `config_error`, `provider_error`), one transient retry on `429`/`5xx`, and a clearly labeled deterministic fallback (covered in [`tests/geminiService.test.ts`](tests/geminiService.test.ts)).
 

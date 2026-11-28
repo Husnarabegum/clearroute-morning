@@ -85,7 +85,7 @@ export function HouseholdForm({
         </div>
       )}
 
-      <form onSubmit={handleFormSubmit} noValidate>
+      <form onSubmit={handleFormSubmit} noValidate aria-busy={isSubmitting}>
         <div className="form-field">
           <label htmlFor="city-input">City / Metro Area</label>
           <input
@@ -301,7 +301,7 @@ export function HouseholdForm({
             </select>
           </div>
 
-          <label className="checkbox-item" style={{ marginBottom: 0 }}>
+          <label className="checkbox-item mb-0">
             <input
               type="checkbox"
               checked={value.childHasAsthmaOrSensitivity}

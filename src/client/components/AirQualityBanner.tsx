@@ -59,18 +59,10 @@ export function AirQualityBanner({
     <section
       className="card"
       aria-labelledby="air-quality-heading"
+      aria-busy={loading}
     >
-      <div
-        style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          flexWrap: 'wrap',
-          gap: '0.5rem',
-          marginBottom: '0.5rem'
-        }}
-      >
-        <h2 id="air-quality-heading" style={{ margin: 0 }}>
+      <div className="card-header-row">
+        <h2 id="air-quality-heading" className="m-0">
           Local Air Quality Snapshot
         </h2>
         {airQuality && (
@@ -161,16 +153,9 @@ export function AirQualityBanner({
       </div>
 
       {showManualForm && (
-        <form
-          onSubmit={handleManualSubmit}
-          style={{
-            marginTop: '0.85rem',
-            paddingTop: '0.75rem',
-            borderTop: '1px solid var(--border-color)'
-          }}
-        >
-          <div className="form-row-2" style={{ alignItems: 'end' }}>
-            <div className="form-field" style={{ marginBottom: 0 }}>
+        <form onSubmit={handleManualSubmit} className="form-divider">
+          <div className="form-row-2 align-end">
+            <div className="form-field mb-0">
               <label htmlFor="manual-pm25-input">
                 Manual Local PM2.5 Reading (µg/m³)
               </label>

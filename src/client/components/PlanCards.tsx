@@ -27,7 +27,7 @@ function RecommendationCard({
       <h3 id={`rec-title-${block.id}`}>{block.title}</h3>
 
       <p className="rec-section-label">What should I do?</p>
-      <p style={{ marginTop: 0 }}>{block.whatToDo}</p>
+      <p className="mt-0">{block.whatToDo}</p>
 
       <ul>
         {block.actionChecklist.map((step) => (
@@ -36,7 +36,7 @@ function RecommendationCard({
       </ul>
 
       <p className="rec-section-label">Why does it fit my situation?</p>
-      <p style={{ marginTop: 0 }}>{block.whyItFits}</p>
+      <p className="mt-0">{block.whyItFits}</p>
 
       <p className="rec-section-label">What difference could it make?</p>
       <div className="impact-split">
@@ -74,16 +74,7 @@ export function PlanCards({ plan, aiExplanation, currency }: PlanCardsProps) {
         role={isConflict ? 'alert' : 'status'}
         aria-live="polite"
       >
-        <div
-          style={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            flexWrap: 'wrap',
-            gap: '0.5rem',
-            marginBottom: '0.45rem'
-          }}
-        >
+        <div className="card-header-row">
           <strong>
             {isConflict
               ? '[CONFLICT] No Feasible Travel Option Fits All Constraints'
@@ -96,11 +87,11 @@ export function PlanCards({ plan, aiExplanation, currency }: PlanCardsProps) {
         </div>
 
         {isConflict && plan.constraintChangePrompts.length > 0 && (
-          <div style={{ marginTop: '0.5rem' }}>
-            <p style={{ margin: '0 0 0.4rem', fontWeight: 600 }}>
+          <div className="mt-sm">
+            <p className="conflict-title">
               Which constraint can change today?
             </p>
-            <ul style={{ margin: 0, paddingLeft: '1.2rem' }}>
+            <ul className="list-compact">
               {plan.constraintChangePrompts.map((prompt) => (
                 <li key={prompt.constraint}>
                   <strong>{prompt.constraint}:</strong> {prompt.suggestion}
@@ -112,17 +103,8 @@ export function PlanCards({ plan, aiExplanation, currency }: PlanCardsProps) {
       </section>
 
       <section className="card" aria-labelledby="ai-brief-heading">
-        <div
-          style={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            flexWrap: 'wrap',
-            gap: '0.5rem',
-            marginBottom: '0.5rem'
-          }}
-        >
-          <h2 id="ai-brief-heading" style={{ margin: 0 }}>
+        <div className="card-header-row">
+          <h2 id="ai-brief-heading" className="m-0">
             Morning Coach Summary
           </h2>
           <span
@@ -134,9 +116,9 @@ export function PlanCards({ plan, aiExplanation, currency }: PlanCardsProps) {
             {aiExplanation.model ? ` (${aiExplanation.model})` : ''}
           </span>
         </div>
-        <p style={{ margin: 0 }}>{aiExplanation.text}</p>
+        <p className="m-0">{aiExplanation.text}</p>
         {aiExplanation.note && (
-          <p className="field-hint" style={{ marginTop: '0.45rem' }}>
+          <p className="field-hint mt-xs">
             Note: {aiExplanation.note}
           </p>
         )}

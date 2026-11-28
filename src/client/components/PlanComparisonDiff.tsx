@@ -15,33 +15,24 @@ export function PlanComparisonDiff({ diff }: PlanComparisonDiffProps) {
       aria-labelledby="plan-diff-heading"
       aria-live="polite"
     >
-      <div
-        style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          flexWrap: 'wrap',
-          gap: '0.5rem',
-          marginBottom: '0.6rem'
-        }}
-      >
-        <h2 id="plan-diff-heading" style={{ margin: 0 }}>
+      <div className="card-header-row">
+        <h2 id="plan-diff-heading" className="m-0">
           Plan Comparison: What Changed &amp; What Stayed Relevant
         </h2>
         <span className="badge">UPDATED PLAN DIFF</span>
       </div>
 
       {diff.changedInputs.length > 0 && (
-        <p style={{ marginTop: 0 }}>
+        <p className="mt-0">
           <strong>Input changed:</strong> {diff.changedInputs.join(' · ')}
         </p>
       )}
 
       <div className="diff-grid">
         <div className="impact-box">
-          <h4>[CHANGED] What Changed</h4>
+          <h3>[CHANGED] What Changed</h3>
           {diff.whatChanged.length > 0 ? (
-            <ul style={{ margin: 0, paddingLeft: '1.1rem' }}>
+            <ul className="list-compact">
               {diff.whatChanged.map((item) => (
                 <li key={item}>{item}</li>
               ))}
@@ -52,8 +43,8 @@ export function PlanComparisonDiff({ diff }: PlanComparisonDiffProps) {
         </div>
 
         <div className="impact-box">
-          <h4>[STAYED RELEVANT] What Stayed Relevant</h4>
-          <ul style={{ margin: 0, paddingLeft: '1.1rem' }}>
+          <h3>[STAYED RELEVANT] What Stayed Relevant</h3>
+          <ul className="list-compact">
             {diff.whatStayedRelevant.map((item) => (
               <li key={item}>{item}</li>
             ))}
@@ -61,7 +52,7 @@ export function PlanComparisonDiff({ diff }: PlanComparisonDiffProps) {
         </div>
       </div>
 
-      <p style={{ margin: '0.75rem 0 0' }}>
+      <p className="mt-md mb-0">
         <strong>Why:</strong> {diff.whyItChanged}
       </p>
     </section>

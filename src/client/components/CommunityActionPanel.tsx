@@ -234,19 +234,11 @@ export function CommunityActionPanel({
         </div>
       </form>
 
-      <h3 style={{ marginTop: '1.15rem' }}>Recent School Corridor Notices</h3>
+      <h3 className="mt-lg">Recent School Corridor Notices</h3>
       <ul className="notice-list">
         {notices.map((item) => (
           <li key={item.id} className="notice-item">
-            <div
-              style={{
-                display: 'flex',
-                justifyContent: 'space-between',
-                gap: '0.5rem',
-                flexWrap: 'wrap',
-                marginBottom: '0.3rem'
-              }}
-            >
+            <div className="card-header-row">
               <strong>
                 {item.corridorZone} · {item.schoolWindow}
               </strong>
@@ -255,7 +247,7 @@ export function CommunityActionPanel({
                 {item.category}
               </span>
             </div>
-            <p style={{ margin: 0 }}>{item.message}</p>
+            <p className="m-0">{item.message}</p>
           </li>
         ))}
       </ul>
